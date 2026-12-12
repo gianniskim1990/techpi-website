@@ -223,7 +223,13 @@ const introPreload = intro
   </head>
   <body>
     <a class="skip-link" href="#main">{t.skipLink}</a>
-    <Header locale={locale} page={hasRoute ? page : undefined} languageHrefs={paths} languageFallbacks={languageFallbacks} />
+    <Header
+      locale={locale}
+      page={hasRoute ? page : undefined}
+      languageHrefs={paths}
+      languageFallbacks={languageFallbacks}
+      currentPath={paths ? paths[locale] : undefined}
+    />
     <main id="main" tabindex="-1" class={bleed ? 'bleed' : undefined}>
       <slot />
     </main>
