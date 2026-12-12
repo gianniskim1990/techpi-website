@@ -1,0 +1,408 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ContactForm from '../secondary/ContactForm.astro';
+import PageIntro from '../secondary/PageIntro.astro';
+import SectionSplit from '../secondary/SectionSplit.astro';
+import { aiSkills as c, aiSkillsAnnouncement, aiSkillsMeta as meta, aiSkillsPath } from '../../content/ai-skills';
+import { faqPage, service } from '../../seo/schema';
+import { pathFor } from '../../i18n/routes';
+
+/**
+ * /el/ai-skills: the page for the ESPA action "AI SKILLS". Greek only (no English version, by decision), so it is not
+ * in the route map: it passes its one path to the layout, like the English-only Insights pages, and the language
+ * switch offers the English home page, labelled as such. Copy: src/content/ai-skills.ts.
+ *
+ * The form is the contact form (ContactForm.astro, variant "ai-skills"): the same endpoint, Turnstile check and
+ * delivery to info@techpi.eu, with service "ai-skills". As on /contact, this page alone allows Turnstile's origin.
+ */
+const locale = 'el';
+const url = new URL(aiSkillsPath, Astro.site).href;
+const schema = [
+  service(url, { id: 'ai-skills', name: 'Κατάρτιση στο AI για τη δράση AI SKILLS', description: c.hero.lead, locale }),
+  faqPage(url, c.faq.items, locale),
+];
+const fallback = { en: { href: pathFor('home', 'en'), label: 'TechPi home page' } };
+
+const csp = Astro.csp;
+if (!csp) throw new Error('AiSkillsPage: the CSP API is required (astro.config.mjs security.csp)');
+csp.insertScriptResource("'self'");
+csp.insertScriptResource('https://challenges.cloudflare.com');
+csp.insertDirective('frame-src https://challenges.cloudflare.com');
+
+// The indicative plan, worked out at build time: every bar is drawn against the largest line, and its filled part is
+// the share the grant covers.
+const eur = (n: number) => `${Math.round(n).toLocaleString('el-GR')} €`;
+const lines = c.plan.lines;
+const max = Math.max(...lines.map(([, v]) => v));
+const total = lines.reduce((s, [, v]) => s + v, 0);
+const grant = lines.reduce((s, [, v, r]) => s + v * r, 0);
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<BaseLayout locale={locale} title={meta.title} description={meta.description} paths={{ el: aiSkillsPath }} languageFallbacks={fallback} schema={schema} bleed>
+  <PageIntro heading={c.hero.heading} lead={c.hero.lead}>
+    <Fragment slot="after">
+      <a class="btn hero-cta" href="#forma">{c.hero.cta}<span class="arr" aria-hidden="true">→</span></a>
+    </Fragment>
+  </PageIntro>
+
+  <section class="glance s-paper" aria-label={c.factsLabel}>
+    <dl class="facts" data-reveal="fade">
+      {
+        c.facts.map((f) => (
+          <div>
+            <dt>{f.value}</dt>
+            <dd>{f.text}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <figure class="plan" data-reveal="fade" style="--delay:120ms" aria-labelledby="plan-h">
+      <h2 id="plan-h">{c.plan.heading}</h2>
+      <p class="sub">{c.plan.sub}</p>
+      <ul class="rows">
+        {
+          lines.map(([name, value, share]) => (
+            <li>
+              <span class="name">{name}</span>
+              <span class="bar" style={`width:${((value / max) * 100).toFixed(1)}%`} aria-hidden="true">
+                <i style={`width:${share * 100}%`} />
+              </span>
+              <b>{eur(value)}</b>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="tot">
+        <p>
+          <span>{c.plan.total}</span>
+          <b>{eur(total)}</b>
+        </p>
+        <p class="g">
+          <span>{c.plan.grant}</span>
+          <b>{eur(grant)}</b>
+        </p>
+      </div>
+      <figcaption class="key">
+        <span><i class="k-grant" aria-hidden="true"></i>{c.plan.grant}</span>
+        <span><i class="k-own" aria-hidden="true"></i>{c.plan.own}</span>
+        <span>{c.plan.note}</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <SectionSplit id="ti" heading={c.funded.heading}>
+    <ol class="grid">
+      {
+        c.funded.items.map((s, i) => (
+          <li>
+            <span class="num">{pad(i + 1)}</span>
+            <h3>{s.name}</h3>
+            <p>{s.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="aside">{c.funded.not}</p>
+  </SectionSplit>
+
+  <SectionSplit id="vimata" heading={c.steps.heading}>
+    <ol class="steps">
+      {
+        c.steps.items.map((s, i) => (
+          <li>
+            <span class="step" aria-hidden="true">{i + 1}</span>
+            <div>
+              <h3>{s.name}</h3>
+              <p>{s.text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </SectionSplit>
+
+  <SectionSplit id="paradeigmata" heading={c.examples.heading}>
+    <div class="examples">
+      {
+        c.examples.items.map((e) => (
+          <div class="ex">
+            <h3>{e.name}</h3>
+            <p>{e.text}</p>
+          </div>
+        ))
+      }
+    </div>
+    <p class="aside">{c.examples.note}</p>
+  </SectionSplit>
+
+  <SectionSplit id="erotiseis" heading={c.faq.heading}>
+    <div class="faq">
+      {
+        c.faq.items.map((f) => (
+          <div class="qa">
+            <h3>{f.q}</h3>
+            <p>{f.a}</p>
+          </div>
+        ))
+      }
+    </div>
+  </SectionSplit>
+
+  <SectionSplit id="forma" heading={c.form.heading}>
+    <p class="form-lead">{c.form.lead}</p>
+    <ContactForm locale={locale} variant="ai-skills" />
+  </SectionSplit>
+
+  <section class="disclaimer s-paper" aria-label="Σημείωση">
+    <p>
+      {c.note.before}<a href={aiSkillsAnnouncement} rel="noopener" target="_blank">{c.note.link}</a>{c.note.after}
+    </p>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero-cta {
+    margin-top: 28px;
+  }
+
+  /* ---------- At a glance: the four facts, then the indicative plan ---------- */
+  .glance {
+    margin: clamp(56px, 7vw, 104px) var(--space-margin) 0;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--space-gap);
+    row-gap: 48px;
+    align-items: start;
+  }
+  .facts {
+    grid-column: 1 / span 5;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-gap);
+  }
+  .facts div {
+    padding: 18px 0 22px;
+    border-top: 1px solid var(--line);
+  }
+  .facts dt {
+    font-size: var(--text-heading);
+    font-weight: var(--weight-ui);
+    line-height: 1.15;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+  }
+  .facts dd {
+    margin-top: 6px;
+    color: var(--sec-c);
+    font-size: var(--text-small);
+  }
+  .plan {
+    grid-column: 7 / span 6;
+    margin: 0;
+    padding: clamp(22px, 2.4vw, 32px);
+    background: var(--color-sheet);
+    border: 1px solid var(--line);
+  }
+  .plan h2 {
+    font-size: 1.1875rem;
+    font-weight: var(--weight-ui);
+    line-height: 1.3;
+  }
+  .sub {
+    margin-top: 6px;
+    color: var(--sec-c);
+    font-size: var(--text-small);
+  }
+  .rows {
+    margin-top: 18px;
+  }
+  .rows li {
+    display: grid;
+    grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 6.5em;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    font-size: var(--text-small);
+  }
+  .bar {
+    position: relative;
+    display: block;
+    height: 20px;
+    background: rgba(8, 65, 200, 0.14);
+  }
+  .bar i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--color-techpi-blue);
+  }
+  .rows b {
+    text-align: right;
+    font-weight: var(--weight-ui);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tot {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 2px solid var(--color-ink);
+  }
+  .tot span {
+    display: block;
+    color: var(--sec-c);
+    font-size: var(--text-small);
+  }
+  .tot b {
+    font-size: var(--text-heading);
+    font-weight: var(--weight-ui);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tot .g {
+    text-align: right;
+  }
+  .tot .g b {
+    color: var(--color-techpi-blue);
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin-top: 12px;
+    color: var(--sec-c);
+    font-size: var(--text-small);
+  }
+  .key i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 8px;
+    vertical-align: -1px;
+  }
+  .k-grant {
+    background: var(--color-techpi-blue);
+  }
+  .k-own {
+    background: rgba(8, 65, 200, 0.14);
+  }
+
+  /* ---------- Sections ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px var(--space-gap);
+  }
+  .grid li,
+  .qa {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .num {
+    display: block;
+    color: var(--ter);
+    font-size: var(--text-small);
+    margin-bottom: 8px;
+  }
+  h3 {
+    font-size: 1.1875rem;
+    font-weight: var(--weight-ui);
+    margin-bottom: 8px;
+  }
+  .grid p,
+  .qa p,
+  .steps p,
+  .ex p,
+  .form-lead {
+    color: var(--sec-c);
+  }
+  .aside {
+    margin-top: 32px;
+    color: var(--sec-c);
+    font-size: var(--text-small);
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 16px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .steps li:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .step {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    background: var(--color-techpi-blue);
+    color: var(--color-paper);
+    font-weight: var(--weight-ui);
+  }
+  .examples {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px var(--space-gap);
+  }
+  .ex {
+    padding-left: 16px;
+    border-left: 2px solid var(--color-techpi-blue);
+  }
+  .faq {
+    display: grid;
+    gap: 28px;
+  }
+  .form-lead {
+    font-size: var(--text-lead);
+    line-height: 1.45;
+    max-width: 52ch;
+    margin-bottom: 40px;
+  }
+  .disclaimer {
+    margin: var(--space-section) var(--space-margin) 0;
+    padding: 22px 0 calc(var(--space-section) * 0.6);
+    border-top: 1px solid var(--line);
+  }
+  .disclaimer p {
+    max-width: 80ch;
+    color: var(--sec-c);
+    font-size: var(--text-small);
+  }
+  .disclaimer a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 1023px) {
+    .facts,
+    .plan {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 760px) {
+    .grid,
+    .examples {
+      grid-template-columns: 1fr;
+    }
+    .rows li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 6px;
+    }
+    .rows .bar {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+  @media (max-width: 420px) {
+    .facts dt {
+      font-size: 1.25rem;
+    }
+  }
+</style>

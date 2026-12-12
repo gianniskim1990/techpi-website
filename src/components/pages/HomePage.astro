@@ -14,6 +14,7 @@ import { homeCopy } from '../../content/copy';
 import { featuredIn } from '../../content/projects';
 import { pageMeta } from '../../content/seo';
 import type { Locale } from '../../i18n/locales';
+import { aiSkills, aiSkillsPath } from '../../content/ai-skills';
 
 interface Props {
   locale: Locale;
@@ -31,7 +32,7 @@ const copy = homeCopy[locale];
   <SelectedWork copy={copy.work} projects={featuredIn(locale)} locale={locale} />
   <Capabilities copy={copy.capabilities} items={capabilitiesIn(locale)} locale={locale} />
   <EuProjects locale={locale} />
-  <Intelligence copy={copy.intelligence} />
+  <Intelligence copy={copy.intelligence} link={locale === 'el' ? { href: aiSkillsPath, label: aiSkills.link } : undefined} />
   <Evolution copy={copy.evolution} locale={locale} />
   <ContactSection copy={copy.contact} locale={locale} />
 </BaseLayout>

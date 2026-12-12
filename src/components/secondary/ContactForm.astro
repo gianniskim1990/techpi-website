@@ -3,9 +3,15 @@ import { getDictionary } from '../../i18n';
 import type { Locale } from '../../i18n/locales';
 import { pathFor } from '../../i18n/routes';
 import { contactFacts } from '../../content/site';
+import { aiSkillsForm } from '../../content/ai-skills';
 
 interface Props {
   locale: Locale;
+  /**
+   * 'contact' (default): the contact page form. 'ai-skills': the form of /el/ai-skills (Greek only), with phone, city
+   * and number of employees, sent as service "ai-skills". Both post to the same endpoint, through the same code.
+   */
+  variant?: 'contact' | 'ai-skills';
 }
 
 /**
@@ -20,8 +26,11 @@ interface Props {
  * - "Sent" is shown only when the Worker reports that Resend accepted the message.
  * - Without JavaScript the form cannot pass Turnstile, so a note gives the email address and phone instead.
  */
-const { locale } = Astro.props;
-const t = getDictionary(locale).contactForm;
+const { locale, variant = 'contact' } = Astro.props;
+const ai = variant === 'ai-skills';
+if (ai && locale !== 'el') throw new Error('ContactForm: the ai-skills form exists in Greek only');
+const base = getDictionary(locale).contactForm;
+const t = ai ? { ...base, ...aiSkillsForm, errors: { ...base.errors, ...aiSkillsForm.errors } } : base;
 const email = contactFacts.email;
 const withEmail = (s: string) => s.split('{email}');
 const client = {
@@ -31,62 +40,111 @@ const client = {
 };
 const timeframes = Object.entries(t.timeframes) as [string, string][];
 const services = Object.entries(t.services) as [string, string][];
+const employees = Object.entries(aiSkillsForm.employeeOptions) as [string, string][];
 const [noscriptBefore, noscriptAfter] = withEmail(t.noscript);
 ---
 
-<div class="cf" data-contact-form data-locale={locale} data-copy={JSON.stringify(client)}>
+<div class="cf" data-contact-form data-variant={variant} data-locale={locale} data-copy={JSON.stringify(client)}>
   <form class="form" action="/api/contact" method="post" novalidate>
-    <div class="grid">
-      <div class="field">
-        <label for="cf-name">{t.name}</label>
-        <input id="cf-name" name="name" type="text" autocomplete="name" required maxlength="100" aria-describedby="cf-name-err" />
-        <p class="err" id="cf-name-err" data-error="name"></p>
-      </div>
-      <div class="field">
-        <label for="cf-email">{t.email}</label>
-        <input
-          id="cf-email"
-          name="email"
-          type="email"
-          inputmode="email"
-          autocomplete="email"
-          spellcheck="false"
-          required
-          maxlength="254"
-          aria-describedby="cf-email-err"
-        />
-        <p class="err" id="cf-email-err" data-error="email"></p>
-      </div>
-      <div class="field">
-        <label for="cf-organisation">{t.organisation} <span class="opt">({t.optional})</span></label>
-        <input id="cf-organisation" name="organisation" type="text" autocomplete="organization" maxlength="150" aria-describedby="cf-organisation-err" />
-        <p class="err" id="cf-organisation-err" data-error="organisation"></p>
-      </div>
-      <div class="field">
-        <label for="cf-timeframe">{t.timeframe} <span class="opt">({t.optional})</span></label>
-        <div class="select">
-          <select id="cf-timeframe" name="timeframe" aria-describedby="cf-timeframe-err">
-            {timeframes.map(([value, label]) => <option value={value}>{label}</option>)}
-          </select>
+    {
+      ai ? (
+        <div class="grid">
+          <div class="field">
+            <label for="cf-name">{t.name}</label>
+            <input id="cf-name" name="name" type="text" autocomplete="name" required maxlength="100" aria-describedby="cf-name-err" />
+            <p class="err" id="cf-name-err" data-error="name"></p>
+          </div>
+          <div class="field">
+            <label for="cf-organisation">{t.organisation}</label>
+            <input id="cf-organisation" name="organisation" type="text" autocomplete="organization" required maxlength="150" aria-describedby="cf-organisation-err" />
+            <p class="err" id="cf-organisation-err" data-error="organisation"></p>
+          </div>
+          <div class="field">
+            <label for="cf-email">{t.email}</label>
+            <input id="cf-email" name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" required maxlength="254" aria-describedby="cf-email-err" />
+            <p class="err" id="cf-email-err" data-error="email"></p>
+          </div>
+          <div class="field">
+            <label for="cf-phone">{aiSkillsForm.phone} <span class="opt">({t.optional})</span></label>
+            <input id="cf-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" aria-describedby="cf-phone-err" />
+            <p class="err" id="cf-phone-err" data-error="phone"></p>
+          </div>
+          <div class="field">
+            <label for="cf-city">{aiSkillsForm.city} <span class="opt">({t.optional})</span></label>
+            <input id="cf-city" name="city" type="text" autocomplete="address-level2" maxlength="100" aria-describedby="cf-city-err" />
+            <p class="err" id="cf-city-err" data-error="city"></p>
+          </div>
+          <div class="field">
+            <label for="cf-employees">{aiSkillsForm.employees} <span class="opt">({t.optional})</span></label>
+            <div class="select">
+              <select id="cf-employees" name="employees" aria-describedby="cf-employees-err">
+                {employees.map(([value, label]) => <option value={value}>{label}</option>)}
+              </select>
+            </div>
+            <p class="err" id="cf-employees-err" data-error="employees"></p>
+          </div>
+          <div class="field wide">
+            <label for="cf-message">{t.message} <span class="opt">({t.optional})</span></label>
+            <textarea id="cf-message" name="message" rows="5" maxlength="5000" aria-describedby="cf-message-err"></textarea>
+            <p class="err" id="cf-message-err" data-error="message"></p>
+          </div>
+          <input type="hidden" name="service" value="ai-skills" />
+          <input type="hidden" name="timeframe" value="" />
         </div>
-        <p class="err" id="cf-timeframe-err" data-error="timeframe"></p>
-      </div>
-      <div class="field wide">
-        <label for="cf-service">{t.service} <span class="opt">({t.optional})</span></label>
-        <div class="select">
-          <select id="cf-service" name="service" aria-describedby="cf-service-err">
-            {services.map(([value, label]) => <option value={value}>{label}</option>)}
-          </select>
+      ) : (
+        <div class="grid">
+          <div class="field">
+            <label for="cf-name">{t.name}</label>
+            <input id="cf-name" name="name" type="text" autocomplete="name" required maxlength="100" aria-describedby="cf-name-err" />
+            <p class="err" id="cf-name-err" data-error="name"></p>
+          </div>
+          <div class="field">
+            <label for="cf-email">{t.email}</label>
+            <input
+              id="cf-email"
+              name="email"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              spellcheck="false"
+              required
+              maxlength="254"
+              aria-describedby="cf-email-err"
+            />
+            <p class="err" id="cf-email-err" data-error="email"></p>
+          </div>
+          <div class="field">
+            <label for="cf-organisation">{t.organisation} <span class="opt">({t.optional})</span></label>
+            <input id="cf-organisation" name="organisation" type="text" autocomplete="organization" maxlength="150" aria-describedby="cf-organisation-err" />
+            <p class="err" id="cf-organisation-err" data-error="organisation"></p>
+          </div>
+          <div class="field">
+            <label for="cf-timeframe">{t.timeframe} <span class="opt">({t.optional})</span></label>
+            <div class="select">
+              <select id="cf-timeframe" name="timeframe" aria-describedby="cf-timeframe-err">
+                {timeframes.map(([value, label]) => <option value={value}>{label}</option>)}
+              </select>
+            </div>
+            <p class="err" id="cf-timeframe-err" data-error="timeframe"></p>
+          </div>
+          <div class="field wide">
+            <label for="cf-service">{t.service} <span class="opt">({t.optional})</span></label>
+            <div class="select">
+              <select id="cf-service" name="service" aria-describedby="cf-service-err">
+                {services.map(([value, label]) => <option value={value}>{label}</option>)}
+              </select>
+            </div>
+            <p class="err" id="cf-service-err" data-error="service"></p>
+          </div>
+          <div class="field wide">
+            <label for="cf-message">{t.message}</label>
+            <p class="hint" id="cf-message-hint">{t.messageHint}</p>
+            <textarea id="cf-message" name="message" rows="6" required maxlength="5000" aria-describedby="cf-message-hint cf-message-err"></textarea>
+            <p class="err" id="cf-message-err" data-error="message"></p>
+          </div>
         </div>
-        <p class="err" id="cf-service-err" data-error="service"></p>
-      </div>
-      <div class="field wide">
-        <label for="cf-message">{t.message}</label>
-        <p class="hint" id="cf-message-hint">{t.messageHint}</p>
-        <textarea id="cf-message" name="message" rows="6" required maxlength="5000" aria-describedby="cf-message-hint cf-message-err"></textarea>
-        <p class="err" id="cf-message-err" data-error="message"></p>
-      </div>
-    </div>
+      )
+    }
     {/* A field people never see or reach. Software that fills every field fills this one, and the Worker refuses it. */}
     <div class="hp" aria-hidden="true">
       <label for="cf-website">Website</label>
@@ -317,6 +375,7 @@ const [noscriptBefore, noscriptAfter] = withEmail(t.noscript);
     const holder = root.querySelector<HTMLElement>('[data-turnstile]')!;
     const copy = JSON.parse(root.dataset.copy || '{}') as Copy;
     const locale = root.dataset.locale || 'en';
+    const ai = root.dataset.variant === 'ai-skills';
     const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
     const say = (key: string) => (status.textContent = copy.errors[key] || copy.errors.failed);
 
@@ -400,15 +459,21 @@ const [noscriptBefore, noscriptAfter] = withEmail(t.noscript);
       el.setAttribute('aria-invalid', String(on));
       err.textContent = on ? copy.errors[name] : '';
     }
-    const NAMES = ['name', 'email', 'organisation', 'timeframe', 'service', 'message'];
+    // The fields of this form, in the order they are shown, so the first invalid one gets focus.
+    const NAMES = ai
+      ? ['name', 'organisation', 'email', 'phone', 'city', 'employees', 'message']
+      : ['name', 'email', 'organisation', 'timeframe', 'service', 'message'];
+    const PHONE = /^[0-9+()\-. ]{5,30}$/;
     function check(): string[] {
-      const v = (n: string) => field(n).value.trim();
+      const v = (n: string) => (field(n)?.value ?? '').trim();
       const bad: string[] = [];
       if (!v('name') || chars(v('name')) > 100) bad.push('name');
+      if ((ai && !v('organisation')) || chars(v('organisation')) > 150) bad.push('organisation');
       if (!EMAIL.test(v('email')) || v('email').length > 254) bad.push('email');
-      if (chars(v('organisation')) > 150) bad.push('organisation');
-      if (!v('message') || chars(v('message')) > 5000) bad.push('message');
-      return bad;
+      if (ai && v('phone') && !PHONE.test(v('phone'))) bad.push('phone');
+      if (ai && chars(v('city')) > 100) bad.push('city');
+      if ((!ai && !v('message')) || chars(v('message')) > 5000) bad.push('message');
+      return NAMES.filter((n) => bad.includes(n));
     }
     function show(bad: string[]) {
       NAMES.forEach((n) => mark(n, bad.includes(n)));
@@ -442,7 +507,7 @@ const [noscriptBefore, noscriptAfter] = withEmail(t.noscript);
       try {
         const t = await fresh();
         if (!t) throw Object.assign(new Error('verification'), { code: 'verification' });
-        const body = {
+        const body: Record<string, string> = {
           name: field('name').value,
           email: field('email').value,
           organisation: field('organisation').value,
@@ -453,6 +518,7 @@ const [noscriptBefore, noscriptAfter] = withEmail(t.noscript);
           locale,
           token: t,
         };
+        if (ai) for (const n of ['phone', 'city', 'employees']) body[n] = field(n).value;
         const res = await fetch('/api/contact', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
