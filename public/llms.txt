@@ -21,6 +21,9 @@ The site is bilingual: English at https://techpi.eu/ and Greek at https://techpi
 - [Ιστοσελίδες για καταλύματα και Airbnb](https://techpi.eu/el/accommodation-websites), με ζωντανό demo.
 - [Ιστοσελίδες και πλατφόρμες για ευρωπαϊκά έργα](https://techpi.eu/el/eu-projects)
 - [AI SKILLS: κατάρτιση στην τεχνητή νοημοσύνη με επιδότηση έως 70%](https://techpi.eu/el/ai-skills): η TechPi ετοιμάζει τον Στόχο Εφαρμογής AI, το σχέδιο κατάρτισης και την κατάρτιση για τη δράση ΕΣΠΑ «AI SKILLS – Αξιοποίηση της Τεχνητής Νοημοσύνης στις ΜμΕ». Η TechPi δεν συνδέεται με το Υπουργείο ή την ΕΥΔ.
+- [Άρθρα](https://techpi.eu/el/arthra), με στοιχεία από τις επίσημες πηγές:
+  - [Στόχος Εφαρμογής AI: τι είναι και πώς βαθμολογείται στο AI SKILLS](https://techpi.eu/el/arthra/stoxos-efarmogis-ai)
+  - [AI SKILLS: ποιες επιχειρήσεις κάνουν αίτηση και πόση είναι η επιδότηση](https://techpi.eu/el/arthra/ai-skills-poioi-kanoun-aitisi)
 - [Έργα](https://techpi.eu/el/work) · [Η εταιρεία](https://techpi.eu/el/about) · [Επικοινωνία](https://techpi.eu/el/contact)
 
 ## Selected case studies

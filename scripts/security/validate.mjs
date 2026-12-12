@@ -43,10 +43,10 @@ walk('');
 const sha = (s) => `'sha256-${crypto.createHash('sha256').update(s).digest('base64')}'`;
 const pages = files.filter((f) => f.endsWith('.html'));
 // 10 pages (8, including Accommodation websites and Websites in Xanthi, + Privacy and Cookies) and every case study in each of two languages, the English-only Insights index and
-// its articles, the Greek-only AI SKILLS page, and a 404 per language. Case studies and articles are counted from
-// content/ (the admin can add them): with the 18 migrated case studies and 7 articles, 67 pages.
+// its articles, the Greek-only AI SKILLS page, the Greek articles index and its 2 articles, and a 404 per language. Case studies and articles are counted from
+// content/ (the admin can add them): with the 18 migrated case studies and 7 articles, 70 pages.
 const contentDirs = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(d, e.name, 'index.json'))).length : 0);
-const expectedPages = 2 * 10 + 2 * contentDirs('content/case-studies') + 1 + contentDirs('content/insights') + 1 + 2;
+const expectedPages = 2 * 10 + 2 * contentDirs('content/case-studies') + 1 + contentDirs('content/insights') + 1 + 3 + 2;
 check(pages.length === expectedPages, 'build', `${pages.length} pages, expected ${expectedPages}`);
 for (const f of pages) {
   const html = fs.readFileSync(path.join(DIST, f), 'utf8');

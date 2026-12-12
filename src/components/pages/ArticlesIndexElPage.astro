@@ -1,0 +1,178 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ClosingCTA from '../secondary/ClosingCTA.astro';
+import PageIntro from '../secondary/PageIntro.astro';
+import { articles, articlesCopy, articlesIndex, articlePath, articlesPath } from '../../content/articles.el';
+import { aiSkills, aiSkillsPath } from '../../content/ai-skills';
+import { pagesCopy } from '../../content/copy';
+import { pathFor } from '../../i18n/routes';
+
+// Greek only: one version, no hreflang; the language switch offers the English home page, labelled as what it is.
+const locale = 'el' as const;
+const pages = pagesCopy[locale];
+const fallback = { en: articlesCopy.englishFallback };
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+{/* The Greek articles index (/el/arthra): the same catalogue as the English Insights index, one ruled row per article. */}
+<BaseLayout
+  locale={locale}
+  title={articlesIndex.meta.title}
+  description={articlesIndex.meta.description}
+  paths={{ el: articlesPath }}
+  languageFallbacks={fallback}
+  pageType="CollectionPage"
+  bleed
+>
+  <PageIntro heading={articlesIndex.heading} lead={articlesIndex.lead} />
+
+  <section class="list s-paper" aria-labelledby="articles-h">
+    <h2 id="articles-h" class="vh">{articlesIndex.listLabel}</h2>
+    <ol class="entries">
+      {
+        articles.map((a, i) => (
+          <li class="entry" data-reveal="fade">
+            <article aria-labelledby={`a-${a.slug}`}>
+              <p class="when">
+                <span class="num">{pad(i + 1)}</span>
+                <time datetime={a.published}>{a.publishedText}</time>
+              </p>
+              <p class="meta-label cat">{a.category}</p>
+              <div class="main">
+                <h3 id={`a-${a.slug}`}>
+                  <a class="title" href={articlePath(a.slug)}>
+                    {a.title}
+                  </a>
+                </h3>
+                <p class="excerpt">{a.lead}</p>
+                <p class="more" aria-hidden="true">
+                  {articlesIndex.read}
+                  <span class="arr">→</span>
+                </p>
+              </div>
+            </article>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="eu" data-reveal="fade">
+      <a class="tlink" href={aiSkillsPath}>
+        {aiSkills.link}
+      </a>
+    </p>
+  </section>
+
+  <ClosingCTA heading={pages.closer.heading} cta={pages.closer.cta} href={pathFor('contact', locale)} />
+</BaseLayout>
+
+<style>
+  .list {
+    padding: clamp(64px, 7vw, 112px) var(--space-margin) 0;
+  }
+  .entries {
+    border-bottom: 1px solid var(--line);
+  }
+  .entry article {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--space-gap);
+    align-items: baseline;
+    padding: clamp(28px, 3vw, 44px) 0 clamp(32px, 3.4vw, 48px);
+    border-top: 1px solid var(--line);
+  }
+  .when {
+    grid-column: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: var(--text-small);
+    color: var(--ter);
+  }
+  .cat {
+    grid-column: 3 / span 2;
+  }
+  .main {
+    grid-column: 5 / span 7;
+  }
+  h3 {
+    font-size: var(--text-heading);
+    font-weight: var(--weight-display);
+    line-height: 1.18;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  .title {
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-state);
+  }
+  /* The whole row is the target of its one link. */
+  .title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .title:focus-visible {
+    outline: none;
+  }
+  .entry article:has(.title:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 4px;
+  }
+  .excerpt {
+    margin-top: 14px;
+    max-width: 58ch;
+    color: var(--sec-c);
+  }
+  .more {
+    margin-top: 18px;
+    font-size: var(--text-small);
+    font-weight: var(--weight-ui);
+  }
+  @media (hover: hover) {
+    .entry article:hover .title {
+      color: var(--link);
+    }
+    .entry article:hover .arr {
+      transform: translateX(5px);
+    }
+  }
+  .eu {
+    margin-top: clamp(40px, 4vw, 56px);
+    font-size: var(--text-small);
+    color: var(--sec-c);
+  }
+
+  @media (max-width: 1023px) {
+    .entry article {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+    .when {
+      grid-column: 1 / span 2;
+    }
+    .cat {
+      grid-column: 3 / -1;
+    }
+    .main {
+      grid-column: 3 / -1;
+      margin-top: 10px;
+    }
+  }
+  @media (max-width: 760px) {
+    .entry article {
+      display: block;
+    }
+    .when {
+      flex-direction: row;
+      gap: 14px;
+      align-items: baseline;
+    }
+    .cat {
+      margin-top: 6px;
+    }
+    .main {
+      margin-top: 12px;
+    }
+  }
+</style>

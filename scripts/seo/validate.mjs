@@ -46,8 +46,10 @@ const PINNED_INSIGHTS = [
 ];
 const INSIGHTS = [...PINNED_INSIGHTS, ...contentSlugs('content/insights').filter((s) => !PINNED_INSIGHTS.includes(s))];
 const EN_ONLY = ['/insights', ...INSIGHTS.map((slug) => `/insights/${slug}`)];
-// Greek-only content: the AI SKILLS page (src/components/pages/AiSkillsPage.astro). No English version, by decision.
-const EL_ONLY = ['/el/ai-skills'];
+// Greek-only content: the AI SKILLS page (src/components/pages/AiSkillsPage.astro) and the Greek articles at /el/arthra
+// (src/content/articles.el.ts, listed here by slug: a new article is added to both). No English version, by decision.
+const EL_ARTICLES = ['stoxos-efarmogis-ai', 'ai-skills-poioi-kanoun-aitisi'];
+const EL_ONLY = ['/el/ai-skills', '/el/arthra', ...EL_ARTICLES.map((slug) => `/el/arthra/${slug}`)];
 const ROUTES = [
   ...CONTENT.map((p) => ({ path: p, locale: 'en' })),
   ...CONTENT.map((p) => ({ path: p === '/' ? '/el/' : `/el${p}`, locale: 'el' })),
@@ -61,7 +63,7 @@ const NOT_FOUND = [
 const counterpart = (p) => (p === '/' ? '/el/' : p === '/el/' ? '/' : p.startsWith('/el/') ? p.slice(3) : `/el${p}`);
 const fileFor = (p) => (p === '/' ? 'index.html' : p === '/el/' ? 'el/index.html' : `${p.slice(1)}.html`);
 const OG_LOCALE = { en: 'en_US', el: 'el_GR' };
-// Article is allowed on the Insights articles only, and checked there (below); everywhere else it is forbidden.
+// Article is allowed on the articles only (English Insights and Greek /el/arthra), and checked there (below); everywhere else it is forbidden.
 const FORBIDDEN_TYPES = ['Review', 'AggregateRating', 'FAQPage', 'SearchAction', 'Product', 'SoftwareApplication', 'Rating', 'BlogPosting', 'NewsArticle'];
 const FORBIDDEN_KEYS = ['sameAs', 'foundingDate', 'numberOfEmployees', 'legalName', 'vatID', 'taxID', 'award', 'aggregateRating', 'review', 'potentialAction'];
 const LEAKS = [/localhost/i, /127\.0\.0\.1/, /workers\.dev/i, /pages\.dev/i, /pigiota314\.(eu|gr|com)/i];
@@ -183,7 +185,7 @@ for (const route of ROUTES) {
   check(!/\/el\/insights/.test(html), where, 'no link or hreflang to /el/insights');
 
   // Open Graph and Twitter.
-  const isArticle = Boolean(route.single) && route.locale === 'en' && route.path !== '/insights';
+  const isArticle = Boolean(route.single) && (/^\/insights\/./.test(route.path) || /^\/el\/arthra\/./.test(route.path));
   check(p.og('type') === (isArticle ? 'article' : 'website'), where, `og:type ${p.og('type')}`);
   const published = p.prop('article:published_time');
   check(isArticle ? /^\d{4}-\d{2}-\d{2}$/.test(published || '') : published === undefined, where, `article:published_time ${published}`);
@@ -234,7 +236,7 @@ for (const route of ROUTES) {
   const isCase = /\/work\/./.test(route.path);
   const crumbs = byType('BreadcrumbList')[0];
   if (isCase || isArticle) {
-    const section = isArticle ? '/insights' : route.locale === 'el' ? '/el/work' : '/work';
+    const section = isArticle ? (route.locale === 'el' ? '/el/arthra' : '/insights') : route.locale === 'el' ? '/el/work' : '/work';
     const items = crumbs ? crumbs.itemListElement : [];
     check(items.length === 3, where, 'breadcrumb Home, section, page');
     check(items[0] && items[0].item === ORIGIN + (route.locale === 'el' ? '/el/' : '/') && items[1] && items[1].item === ORIGIN + section && items[2] && items[2].item === url, where, 'breadcrumb URLs');
@@ -245,7 +247,7 @@ for (const route of ROUTES) {
   check(articles.length === (isArticle ? 1 : 0), where, `${articles.length} Article nodes, expected ${isArticle ? 1 : 0}`);
   for (const a of articles) {
     check(a['@id'] === `${url}#article` && a.headline === p.h1Text, where, `Article @id and headline (= visible h1): ${a.headline}`);
-    check(Boolean(a.description) && a.inLanguage === 'en' && Boolean(a.articleSection), where, 'Article description, inLanguage, articleSection');
+    check(Boolean(a.description) && a.inLanguage === route.locale && Boolean(a.articleSection), where, 'Article description, inLanguage, articleSection');
     check(a.datePublished === published && p.times.includes(a.datePublished), where, `datePublished ${a.datePublished} matches the visible date and article:published_time`);
     check(!('dateModified' in a) && !('image' in a), where, 'no dateModified or image (none is established)');
     check(a.author && a.author['@id'] === `${ORIGIN}/#organization` && a.publisher && a.publisher['@id'] === `${ORIGIN}/#organization`, where, 'author and publisher are the Organization (no invented person)');
