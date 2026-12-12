@@ -4,6 +4,7 @@ import ContactForm from '../secondary/ContactForm.astro';
 import PageIntro from '../secondary/PageIntro.astro';
 import SectionSplit from '../secondary/SectionSplit.astro';
 import { aiSkills as c, aiSkillsAnnouncement, aiSkillsMeta as meta, aiSkillsPath } from '../../content/ai-skills';
+import { articlePath, articles } from '../../content/articles.el';
 import { faqPage, service } from '../../seo/schema';
 import { pathFor } from '../../i18n/routes';
 
@@ -154,6 +155,20 @@ const pad = (n: number) => String(n).padStart(2, '0');
           </div>
         ))
       }
+    </div>
+    <div class="reading">
+      <h3>Διάβασε περισσότερα</h3>
+      <ul>
+        {
+          articles.map((a) => (
+            <li>
+              <a class="tlink" href={articlePath(a.slug)}>
+                {a.title}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </SectionSplit>
 
@@ -306,6 +321,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
     gap: 36px var(--space-gap);
   }
   .grid li,
+  .reading {
+    margin-top: clamp(32px, 3.6vw, 48px);
+  }
+  .reading ul {
+    margin-top: 10px;
+    display: grid;
+    gap: 10px;
+  }
   .qa {
     padding-top: 16px;
     border-top: 1px solid var(--line);

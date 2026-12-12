@@ -7,6 +7,7 @@ import { insightsLocale, insightsPath, legalPages, navPages, pathFor, type Langu
 import LanguageSwitch from './LanguageSwitch.astro';
 import SocialLinks from './SocialLinks.astro';
 import { aiSkillsPath } from '../content/ai-skills';
+import { articlesCopy, articlesPath } from '../content/articles.el';
 
 interface Props {
   locale: Locale;
@@ -21,14 +22,14 @@ interface Props {
 
 const { locale, page, languageHrefs, languageFallbacks, currentPath } = Astro.props;
 const t = getDictionary(locale);
-// The same visible navigation as the header, from the route map. In English only, Insights follows EU Projects: the
-// articles are English-only, so the Greek footer has no link to them (docs/production/routes.md, section 4.1).
+// The same visible navigation as the header, from the route map. After EU Projects comes the articles link: the English
+// Insights in English, the Greek-only articles (/el/arthra) in Greek. Neither is a translation of the other.
 const items = navPages;
 // Service pages outside the main menu, listed in the footer so every page links to them.
 const servicePages = ['webDesignXanthi', 'accommodation'] as const;
 // The Greek-only AI SKILLS page, listed after the service pages in the Greek footer only.
 const aiSkills = locale === 'el' ? { href: aiSkillsPath, label: 'AI SKILLS: κατάρτιση στο AI' } : undefined;
-const insights = locale === insightsLocale ? { href: insightsPath(), label: insightsCopy.back } : undefined;
+const insights = locale === insightsLocale ? { href: insightsPath(), label: insightsCopy.back } : { href: articlesPath, label: articlesCopy.back };
 ---
 
 {/* Minimal. Only what is justified: name, the three approved contact facts (email, phone, town: src/content/site.ts,

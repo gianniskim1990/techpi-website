@@ -1,0 +1,17 @@
+---
+import ArticlePageEl from '../../../components/pages/ArticlePageEl.astro';
+import { articles, type Article } from '../../../content/articles.el';
+
+// Greek only (src/content/articles.el.ts): there is no English version of these articles.
+export function getStaticPaths() {
+  return articles.map((article) => ({ params: { slug: article.slug }, props: { article } }));
+}
+
+interface Props {
+  article: Article;
+}
+
+const { article } = Astro.props;
+---
+
+<ArticlePageEl article={article} />
