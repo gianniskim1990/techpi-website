@@ -5,6 +5,7 @@ import { homePathFor, navPages, pathFor, type LanguageFallback, type PageKey, ty
 import BrandSymbol from './BrandSymbol.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 import headerSymbol from '../assets/brand/techpi-symbol-blue.png';
+import { articlesCopy, articlesPath } from '../content/articles.el';
 
 interface Props {
   locale: Locale;
@@ -13,13 +14,20 @@ interface Props {
   languageHrefs?: Translations;
   /** Where the switch sends a language the page does not exist in (a one-language page). */
   languageFallbacks?: LanguageFallback;
+  /** The canonical path of the current page, where it is outside the route map (marks the Greek articles link). */
+  currentPath?: string;
 }
 
-const { locale, page, languageHrefs, languageFallbacks } = Astro.props;
+const { locale, page, languageHrefs, languageFallbacks, currentPath } = Astro.props;
 const t = getDictionary(locale);
 
-// The visible navigation, in order, from the route map. The desktop links and the mobile dialog share it.
-const items = navPages;
+// The visible navigation, in order, from the route map. The desktop links and the mobile dialog share it. In Greek,
+// the Greek-only articles (/el/arthra) follow EU Projects, marked current on the index and on every article.
+const onArticles = currentPath !== undefined && (currentPath === articlesPath || currentPath.startsWith(`${articlesPath}/`));
+const items = navPages.flatMap((key) => {
+  const item = { href: pathFor(key, locale), label: t.nav[key], current: page === key };
+  return locale === 'el' && key === 'euProjects' ? [item, { href: articlesPath, label: articlesCopy.back, current: onArticles }] : [item];
+});
 ---
 
 {/* The brand lockup: the approved blue 3D symbol beside the typographic name, one link to the homepage (approved
@@ -38,10 +46,10 @@ const items = navPages;
   <nav class="site-nav" aria-label={t.nav.label}>
     <ul>
       {
-        items.map((key) => (
+        items.map((item) => (
           <li>
-            <a href={pathFor(key, locale)} aria-current={page === key ? 'page' : undefined}>
-              {t.nav[key]}
+            <a href={item.href} aria-current={item.current ? 'page' : undefined}>
+              {item.label}
             </a>
           </li>
         ))
@@ -68,10 +76,10 @@ const items = navPages;
   <nav aria-label={t.nav.label}>
     <ul class="menu-items">
       {
-        items.map((key, i) => (
+        items.map((item, i) => (
           <li style={`--n:${i}`}>
-            <a href={pathFor(key, locale)} aria-current={page === key ? 'page' : undefined}>
-              {t.nav[key]}
+            <a href={item.href} aria-current={item.current ? 'page' : undefined}>
+              {item.label}
             </a>
           </li>
         ))
