@@ -112,7 +112,10 @@ export function breadcrumb(pageUrl: string, items: readonly { name: string; url:
 }
 
 /** A service the page describes, provided by TechPi. Name and description are the page's own visible text. */
-export function service(pageUrl: string, opts: { id: string; name: string; description: string; locale: Locale }): Node {
+export function service(
+  pageUrl: string,
+  opts: { id: string; name: string; description: string; locale: Locale; areaServed?: string; audience?: string },
+): Node {
   return {
     '@type': 'Service',
     '@id': `${pageUrl}#service-${opts.id}`,
@@ -122,6 +125,8 @@ export function service(pageUrl: string, opts: { id: string; name: string; descr
     inLanguage: opts.locale,
     provider: { '@id': ORGANIZATION_ID },
     url: pageUrl,
+    ...(opts.areaServed ? { areaServed: { '@type': 'Country', name: opts.areaServed } } : {}),
+    ...(opts.audience ? { audience: { '@type': 'BusinessAudience', audienceType: opts.audience } } : {}),
   };
 }
 

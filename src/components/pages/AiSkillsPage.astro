@@ -18,7 +18,14 @@ import { pathFor } from '../../i18n/routes';
 const locale = 'el';
 const url = new URL(aiSkillsPath, Astro.site).href;
 const schema = [
-  service(url, { id: 'ai-skills', name: 'Κατάρτιση στο AI για τη δράση AI SKILLS', description: c.hero.lead, locale }),
+  service(url, {
+    id: 'ai-skills',
+    name: 'Κατάρτιση στο AI για τη δράση AI SKILLS',
+    description: c.hero.lead,
+    locale,
+    areaServed: 'Ελλάδα',
+    audience: 'Πολύ μικρές, μικρές και μεσαίες επιχειρήσεις (ΜμΕ)',
+  }),
   faqPage(url, c.faq.items, locale),
 ];
 const fallback = { en: { href: pathFor('home', 'en'), label: 'TechPi home page' } };
