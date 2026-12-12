@@ -46,10 +46,13 @@ const PINNED_INSIGHTS = [
 ];
 const INSIGHTS = [...PINNED_INSIGHTS, ...contentSlugs('content/insights').filter((s) => !PINNED_INSIGHTS.includes(s))];
 const EN_ONLY = ['/insights', ...INSIGHTS.map((slug) => `/insights/${slug}`)];
+// Greek-only content: the AI SKILLS page (src/components/pages/AiSkillsPage.astro). No English version, by decision.
+const EL_ONLY = ['/el/ai-skills'];
 const ROUTES = [
   ...CONTENT.map((p) => ({ path: p, locale: 'en' })),
   ...CONTENT.map((p) => ({ path: p === '/' ? '/el/' : `/el${p}`, locale: 'el' })),
   ...EN_ONLY.map((p) => ({ path: p, locale: 'en', single: true })),
+  ...EL_ONLY.map((p) => ({ path: p, locale: 'el', single: true })),
 ];
 const NOT_FOUND = [
   { file: '404.html', locale: 'en' },
@@ -160,9 +163,9 @@ for (const route of ROUTES) {
   check(p.canonicals[0] === url, where, `canonical ${p.canonicals[0]}, expected ${url}`);
 
   if (route.single) {
-    // One language only: no hreflang at all, so no translation is claimed, and no Greek page is named.
-    check(p.alternates.length === 0, where, `${p.alternates.length} hreflang links on an English-only page, expected none`);
-    check(!exists(`el${route.path}.html`), where, 'no Greek counterpart is built');
+    // One language only: no hreflang at all, so no translation is claimed, and no counterpart is built.
+    check(p.alternates.length === 0, where, `${p.alternates.length} hreflang links on a one-language page, expected none`);
+    check(!exists(fileFor(counterpart(route.path))), where, 'no counterpart in the other language is built');
   } else {
     // hreflang: en, el, x-default; reciprocal; x-default is the English page.
     const alt = Object.fromEntries(p.alternates.map((a) => [a.hreflang, a.href]));
@@ -180,7 +183,7 @@ for (const route of ROUTES) {
   check(!/\/el\/insights/.test(html), where, 'no link or hreflang to /el/insights');
 
   // Open Graph and Twitter.
-  const isArticle = Boolean(route.single) && route.path !== '/insights';
+  const isArticle = Boolean(route.single) && route.locale === 'en' && route.path !== '/insights';
   check(p.og('type') === (isArticle ? 'article' : 'website'), where, `og:type ${p.og('type')}`);
   const published = p.prop('article:published_time');
   check(isArticle ? /^\d{4}-\d{2}-\d{2}$/.test(published || '') : published === undefined, where, `article:published_time ${published}`);
@@ -190,7 +193,7 @@ for (const route of ROUTES) {
   check(p.og('url') === url, where, `og:url ${p.og('url')}`);
   check(p.og('locale') === OG_LOCALE[route.locale], where, `og:locale ${p.og('locale')}`);
   const altLocales = p.ogAll('locale:alternate');
-  if (route.single) check(altLocales.length === 0, where, `og:locale:alternate on an English-only page: ${altLocales}`);
+  if (route.single) check(altLocales.length === 0, where, `og:locale:alternate on a one-language page: ${altLocales}`);
   else check(altLocales.length === 1 && altLocales[0] === OG_LOCALE[route.locale === 'en' ? 'el' : 'en'], where, `og:locale:alternate ${altLocales}`);
   const image = p.og('image');
   check(image === `${ORIGIN}/og/techpi-${route.locale}.png`, where, `og:image ${image}`);
@@ -249,12 +252,20 @@ for (const route of ROUTES) {
     check(a.mainEntityOfPage && a.mainEntityOfPage['@id'] === `${url}#webpage`, where, 'Article is the main entity of its WebPage');
   }
   const services = byType('Service');
-  const wantServices = route.path.endsWith('/capabilities') ? 4 : route.path.endsWith('/eu-projects') ? 2 : route.path.endsWith('/accommodation-websites') || route.path.endsWith('/web-design-xanthi') ? 1 : 0;
+  const wantServices = route.path.endsWith('/capabilities') ? 4 : route.path.endsWith('/eu-projects') ? 2 : route.path.endsWith('/accommodation-websites') || route.path.endsWith('/web-design-xanthi') || route.path === '/el/ai-skills' ? 1 : 0;
   check(services.length === wantServices, where, `${services.length} Service nodes, expected ${wantServices}`);
   for (const s of services) check(s.provider && s.provider['@id'] === `${ORIGIN}/#organization` && s.name && s.description, where, `Service ${s['@id']} has name, description and provider`);
+  // FAQPage: on /el/ai-skills only, and there it repeats the questions the page shows, word for word.
+  const faqAllowed = route.path === '/el/ai-skills';
+  const faqs = byType('FAQPage');
+  check(faqs.length === (faqAllowed ? 1 : 0), where, `${faqs.length} FAQPage nodes, expected ${faqAllowed ? 1 : 0}`);
+  for (const f of faqs) {
+    const qs = f.mainEntity || [];
+    check(qs.length > 0 && qs.every((q) => q['@type'] === 'Question' && q.acceptedAnswer && q.acceptedAnswer.text && html.includes(q.name) && html.includes(q.acceptedAnswer.text)), where, 'FAQPage questions and answers are the visible ones');
+  }
   const nodes = allNodes(graph);
   for (const n of nodes) {
-    if (FORBIDDEN_TYPES.includes(n['@type'])) fail(where, `forbidden schema type ${n['@type']}`);
+    if (FORBIDDEN_TYPES.includes(n['@type']) && !(faqAllowed && n['@type'] === 'FAQPage')) fail(where, `forbidden schema type ${n['@type']}`);
     // sameAs is allowed on the organisation only, checked against the confirmed list below.
     for (const k of FORBIDDEN_KEYS) if (k in n && !(k === 'sameAs' && n['@id'] === `${ORIGIN}/#organization`)) fail(where, `forbidden schema property ${k}`);
   }

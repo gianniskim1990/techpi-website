@@ -18,6 +18,16 @@ The recipient is the constant `RECIPIENT = 'info@techpi.eu'` in `worker/contact.
 The sender comes from `CONTACT_FROM` (`wrangler.jsonc`), which must be an address on `techpi.eu` or a subdomain;
 anything else disables the form. Reply-To is the visitor's validated email, so replying in the mailbox answers them.
 
+### 1.1 The AI SKILLS form (/el/ai-skills, added 2026-12-12)
+
+The Greek-only page `/el/ai-skills` (`src/components/pages/AiSkillsPage.astro`) carries the same form component
+(`ContactForm.astro`, `variant="ai-skills"`) and posts to the same endpoint, with the same Turnstile check, rate limit
+and fixed recipient (info@techpi.eu). It sends `service: "ai-skills"` and three optional fields the contact form does
+not have: `phone`, `city` and `employees` (`none`, `1-2`, `3-9`, `10+`). For this service the Worker requires the
+business name, accepts an empty message ("what should AI do"), and starts the email with the line
+`Υπηρεσία: AI SKILLS`; the subject keeps the usual `Website enquiry: <name>` form. The contact form's email is unchanged.
+The page allows Turnstile's origin in its CSP, as the contact pages do (`scripts/security/validate.mjs`).
+
 ## 2. Request flow and controls
 
 `GET /api/contact` and `HEAD /api/contact` expose only the public Turnstile site key when configured. They can be opened directly from a browser or a link on another site, regardless of `Sec-Fetch-Site`; they never expose private secrets.

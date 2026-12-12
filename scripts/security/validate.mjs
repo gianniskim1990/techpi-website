@@ -43,10 +43,10 @@ walk('');
 const sha = (s) => `'sha256-${crypto.createHash('sha256').update(s).digest('base64')}'`;
 const pages = files.filter((f) => f.endsWith('.html'));
 // 10 pages (8, including Accommodation websites and Websites in Xanthi, + Privacy and Cookies) and every case study in each of two languages, the English-only Insights index and
-// its articles, and a 404 per language. Case studies and articles are counted from content/ (the admin can add them):
-// with the 18 migrated case studies and 7 articles, 66 pages.
+// its articles, the Greek-only AI SKILLS page, and a 404 per language. Case studies and articles are counted from
+// content/ (the admin can add them): with the 18 migrated case studies and 7 articles, 67 pages.
 const contentDirs = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(d, e.name, 'index.json'))).length : 0);
-const expectedPages = 2 * 10 + 2 * contentDirs('content/case-studies') + 1 + contentDirs('content/insights') + 2;
+const expectedPages = 2 * 10 + 2 * contentDirs('content/case-studies') + 1 + contentDirs('content/insights') + 1 + 2;
 check(pages.length === expectedPages, 'build', `${pages.length} pages, expected ${expectedPages}`);
 for (const f of pages) {
   const html = fs.readFileSync(path.join(DIST, f), 'utf8');
@@ -71,7 +71,8 @@ for (const f of pages) {
   // src/scripts/consent.ts only after consent (the tag script, and its measurement requests and pixels). The two
   // contact pages also load Cloudflare Turnstile (script and iframe) for the contact form
   // (docs/production/contact-form.md). No page allows any other origin or any other frame.
-  const contactPage = f === 'contact.html' || f === 'el/contact.html';
+  // The AI SKILLS page (Greek only) carries the same form, so the same exception.
+  const contactPage = f === 'contact.html' || f === 'el/contact.html' || f === 'el/ai-skills.html';
   const hosts = (policy['script-src'] || []).filter((x) => /^https?:/.test(x)).sort();
   const expectHosts = ['https://www.googletagmanager.com', ...(contactPage ? ['https://challenges.cloudflare.com'] : [])].sort();
   check(hosts.join(' ') === expectHosts.join(' '), f, `script-src origins: ${hosts.join(' ') || 'none'}`);

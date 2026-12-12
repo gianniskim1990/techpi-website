@@ -11,6 +11,7 @@ import { service } from '../../seo/schema';
 import type { Locale } from '../../i18n/locales';
 import { caseStudyPath, pathFor } from '../../i18n/routes';
 import { getDictionary } from '../../i18n';
+import { aiSkills, aiSkillsPath } from '../../content/ai-skills';
 
 interface Props {
   locale: Locale;
@@ -60,6 +61,11 @@ const services = capabilities.map((c) => service(url, { id: c.id, name: c.name, 
           </p>
           <p class="service-link">
             <a class="tlink" href={pathFor('accommodation', locale)}>{t.accommodationLink}</a>
+          </p>
+        )}
+        {c.id === 'intelligence' && locale === 'el' && (
+          <p class="service-link">
+            <a class="tlink" href={aiSkillsPath}>{aiSkills.link}</a>
           </p>
         )}
         {caseStudiesWith(c.id, locale).length > 0 && (

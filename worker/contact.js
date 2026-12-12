@@ -18,10 +18,17 @@
 
 export const RECIPIENT = 'info@techpi.eu';
 export const MAX_BODY = 16 * 1024;
-export const LIMITS = { name: 100, email: 254, organisation: 150, message: 5000, token: 2048 };
+export const LIMITS = { name: 100, email: 254, organisation: 150, message: 5000, token: 2048, phone: 30, city: 100 };
 export const TIMEFRAMES = ['', 'asap', '1-3-months', '3-6-months', 'later'];
-/** The service a visitor is asking about: the four capabilities (src/content/capabilities.ts), EU projects, or other. */
-export const SERVICES = ['', 'digital-products', 'web-experiences', 'intelligence', 'digital-visibility', 'eu-project', 'other'];
+/**
+ * The service a visitor is asking about: the four capabilities (src/content/capabilities.ts), EU projects, other, or
+ * 'ai-skills', sent only by the AI SKILLS form on /el/ai-skills (src/components/pages/AiSkillsPage.astro).
+ */
+export const SERVICES = ['', 'digital-products', 'web-experiences', 'intelligence', 'digital-visibility', 'eu-project', 'other', 'ai-skills'];
+/** Number of employees on the payroll, asked only by the AI SKILLS form. */
+export const EMPLOYEES = ['', 'none', '1-2', '3-9', '10+'];
+/** A phone number as people type it: digits, spaces and + ( ) - . only. */
+const PHONE = /^[0-9+()\-. ]{5,30}$/;
 const LOCALES = ['en', 'el'];
 
 const TURNSTILE_VERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
@@ -119,18 +126,26 @@ export function validate(body) {
   const locale = str('locale');
   const token = str('token');
   const website = str('website');
+  const phone = str('phone');
+  const city = str('city');
+  const employees = str('employees');
+  const aiSkills = service === 'ai-skills';
   const fields = [];
   if (name === null || !name || chars(name) > LIMITS.name || LINE_BREAKERS.test(name)) fields.push('name');
   if (email === null || !email || email.length > LIMITS.email || !EMAIL.test(email)) fields.push('email');
-  if (organisation === null || chars(organisation) > LIMITS.organisation || LINE_BREAKERS.test(organisation)) fields.push('organisation');
+  // The AI SKILLS form asks for the business by name, and leaves the message ("what should AI do") optional.
+  if (organisation === null || (aiSkills && !organisation) || chars(organisation) > LIMITS.organisation || LINE_BREAKERS.test(organisation)) fields.push('organisation');
   const text = message === null ? null : message.replace(/\r\n?/g, '\n');
-  if (text === null || !text || chars(text) > LIMITS.message || MESSAGE_CONTROLS.test(text)) fields.push('message');
+  if (text === null || (!text && !aiSkills) || chars(text) > LIMITS.message || MESSAGE_CONTROLS.test(text)) fields.push('message');
+  if (phone === null || (phone && !PHONE.test(phone))) fields.push('phone');
+  if (city === null || chars(city) > LIMITS.city || LINE_BREAKERS.test(city)) fields.push('city');
+  if (employees === null || !EMPLOYEES.includes(employees)) fields.push('employees');
   if (timeframe === null || !TIMEFRAMES.includes(timeframe)) fields.push('timeframe');
   if (service === null || !SERVICES.includes(service)) fields.push('service');
   if (locale === null || (locale && !LOCALES.includes(locale))) fields.push('locale');
   if (token === null || !token || token.length > LIMITS.token) fields.push('token');
   if (fields.length) return { fields };
-  return { value: { name, email, organisation, message: text, timeframe, service, locale: locale || 'en', token }, bot: Boolean(website) };
+  return { value: { name, email, organisation, message: text, timeframe, service, locale: locale || 'en', token, phone, city, employees }, bot: Boolean(website) };
 }
 
 /** Cloudflare Turnstile, server-side. True only for a fresh, successful token for this action and this hostname. */
@@ -154,37 +169,47 @@ const SERVICE_TEXT = {
   'digital-visibility': 'SEO and digital visibility',
   'eu-project': 'EU project website or platform',
   other: 'Something else',
+  'ai-skills': 'AI SKILLS',
 };
+const EMPLOYEES_TEXT = { '': '(not given)', none: 'None', '1-2': '1–2', '3-9': '3–9', '10+': '10 or more' };
 const LOCALE_TEXT = { en: 'English (/contact)', el: 'Greek (/el/contact)' };
 
 /** The email TechPi receives. Every value is escaped for HTML; the subject is built from a single-line, checked name. */
 export function composeEmail(v, from) {
   const subject = `Website enquiry: ${[...v.name].slice(0, 80).join('')}`;
+  const aiSkills = v.service === 'ai-skills';
+  // The AI SKILLS form adds its own fields, and names its page and the service in Greek at the top of the email.
   const rows = [
     ['Name', v.name],
     ['Email', v.email],
+    ...(aiSkills || v.phone ? [['Phone', v.phone || '(not given)']] : []),
     ['Organisation', v.organisation || '(not given)'],
+    ...(aiSkills || v.city ? [['City', v.city || '(not given)']] : []),
+    ...(aiSkills || v.employees ? [['Employees', EMPLOYEES_TEXT[v.employees]]] : []),
     ['Service', SERVICE_TEXT[v.service]],
-    ['Timeframe', TIMEFRAME_TEXT[v.timeframe]],
-    ['Form', LOCALE_TEXT[v.locale]],
+    ...(aiSkills ? [] : [['Timeframe', TIMEFRAME_TEXT[v.timeframe]]]),
+    ['Form', aiSkills ? 'Greek (/el/ai-skills)' : LOCALE_TEXT[v.locale]],
   ];
+  const message = v.message || '(not given)';
+  const lead = aiSkills ? ['Υπηρεσία: AI SKILLS', ''] : [];
   const text = [
+    ...lead,
     'New enquiry from the contact form on techpi.eu.',
     '',
     ...rows.map(([k, val]) => `${k}: ${val}`),
     '',
-    'Message:',
-    v.message,
+    aiSkills ? 'What they would like AI to do in their work:' : 'Message:',
+    message,
     '',
     'Reply to this email to answer the sender directly.',
   ].join('\n');
   const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#080e1e">
-<p>New enquiry from the contact form on techpi.eu.</p>
+${aiSkills ? '<p><strong>Υπηρεσία: AI SKILLS</strong></p>\n' : ''}<p>New enquiry from the contact form on techpi.eu.</p>
 <table cellpadding="4" cellspacing="0" style="border-collapse:collapse">${rows
     .map(([k, val]) => `<tr><td style="color:#5e6672;vertical-align:top">${esc(k)}</td><td>${esc(val)}</td></tr>`)
     .join('')}</table>
-<p style="color:#5e6672;margin-bottom:4px">Message</p>
-<div style="white-space:pre-wrap">${esc(v.message)}</div>
+<p style="color:#5e6672;margin-bottom:4px">${aiSkills ? 'What they would like AI to do in their work' : 'Message'}</p>
+<div style="white-space:pre-wrap">${esc(message)}</div>
 <p style="color:#5e6672">Reply to this email to answer the sender directly.</p>
 </body></html>`;
   return { from, to: [RECIPIENT], reply_to: v.email, subject, text, html };

@@ -4,7 +4,7 @@ import type { Locale } from '../i18n/locales';
 /**
  * JSON-LD for every content page, built at build time and written into the HTML. No client script, no library.
  * Conservative by rule (docs/production/seo.md): only facts the site itself publishes. Never reviews, ratings,
- * awards, founding dates, employee counts, a SearchAction or an FAQ. `sameAs` only on the organisation, and only
+ * awards, founding dates, employee counts, a SearchAction, or an FAQ outside /el/ai-skills. `sameAs` only on the organisation, and only
  * the owner-confirmed social profiles (site.ts).
  *
  * Stable identifiers: the Organization and the WebSite have one @id each for the whole site. Every other node is
@@ -144,6 +144,21 @@ export function article(pageUrl: string, opts: { headline: string; description: 
     publisher: { '@id': ORGANIZATION_ID },
     isPartOf: { '@id': WEBSITE_ID },
     mainEntityOfPage: { '@id': `${pageUrl}#webpage` },
+  };
+}
+
+/**
+ * The questions and answers a page shows, as visible on it. Allowed on /el/ai-skills only (checked by
+ * scripts/seo/validate.mjs): the owner asked for it there, and the answers are plain facts of the call.
+ */
+export function faqPage(pageUrl: string, items: readonly { q: string; a: string }[], locale: Locale): Node {
+  return {
+    '@type': 'FAQPage',
+    '@id': `${pageUrl}#faq`,
+    url: pageUrl,
+    inLanguage: locale,
+    isPartOf: { '@id': `${pageUrl}#webpage` },
+    mainEntity: items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   };
 }
 

@@ -3,9 +3,11 @@ import type { HomeCopy } from '../../content/home.en';
 
 interface Props {
   copy: HomeCopy['intelligence'];
+  /** A service page linked under the areas (the Greek home: /el/ai-skills). */
+  link?: { href: string; label: string };
 }
 
-const { copy } = Astro.props;
+const { copy, link } = Astro.props;
 
 /*
  * The field: clarity against noise, without any AI imagery. A row of hairlines of uneven height (noise) settles,
@@ -87,10 +89,20 @@ const lines = Array.from({ length: COUNT }, (_, i) => {
         ))
       }
     </dl>
+    {
+      link && (
+        <p class="more" data-reveal="fade" style="--delay:180ms">
+          <a class="tlink" href={link.href}>{link.label}</a>
+        </p>
+      )
+    }
   </div>
 </section>
 
 <style>
+  .more {
+    margin-top: 40px;
+  }
   .intel {
     position: relative;
     padding: calc(var(--space-section) * 1.15) var(--space-margin) var(--space-section);

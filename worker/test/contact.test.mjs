@@ -339,3 +339,63 @@ describe('delivery', () => {
     for (const secret of [VALID.name, VALID.email, VALID.message, 're_test_key', 'ts_secret', '203.0.113.7']) assert.ok(!all.includes(secret), secret);
   });
 });
+
+describe('AI SKILLS form (/el/ai-skills)', () => {
+  const AI = {
+    name: 'Μαρία Παπαδοπούλου',
+    email: 'maria@example.gr',
+    organisation: 'Ξενοδοχείο Παράδειγμα',
+    phone: '+30 697 000 0000',
+    city: 'Ξάνθη',
+    employees: '3-9',
+    message: 'Να απαντά πιο γρήγορα στα μηνύματα κρατήσεων.',
+    timeframe: '',
+    service: 'ai-skills',
+    locale: 'el',
+    token: 'turnstile-token',
+    website: '',
+  };
+  it('sends to the fixed recipient with "Υπηρεσία: AI SKILLS" and every field', async () => {
+    const r = await read(await post(AI));
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body, { ok: true });
+    const payload = JSON.parse(resendCalls()[0].init.body);
+    assert.deepEqual(payload.to, [RECIPIENT]);
+    assert.equal(payload.reply_to, 'maria@example.gr');
+    assert.match(payload.subject, /^Website enquiry: /);
+    for (const re of [/^Υπηρεσία: AI SKILLS$/m, /Service: AI SKILLS/, /Phone: \+30 697 000 0000/, /City: Ξάνθη/, /Employees: 3–9/, /Organisation: Ξενοδοχείο Παράδειγμα/, /Form: Greek \(\/el\/ai-skills\)/]) {
+      assert.match(payload.text, re);
+    }
+    assert.ok(!/Timeframe:/.test(payload.text));
+    assert.ok(payload.html.includes('Υπηρεσία: AI SKILLS'));
+  });
+  it('accepts an empty "what should AI do" answer and the optional fields left empty', async () => {
+    const r = await read(await post({ ...AI, message: '', phone: '', city: '', employees: '' }));
+    assert.equal(r.status, 200);
+    const text = JSON.parse(resendCalls()[0].init.body).text;
+    assert.match(text, /Phone: \(not given\)/);
+    assert.match(text, /Employees: \(not given\)/);
+  });
+  it('requires the business name', async () => {
+    const r = await read(await post({ ...AI, organisation: '' }));
+    assert.equal(r.status, 400);
+    assert.deepEqual(r.body.fields, ['organisation']);
+    assert.equal(resendCalls().length, 0);
+  });
+  it('rejects an unknown employee band and a malformed phone', async () => {
+    const r = await read(await post({ ...AI, employees: '50', phone: 'call me\nBcc: x@y.z' }));
+    assert.equal(r.status, 400);
+    assert.deepEqual(r.body.fields.sort(), ['employees', 'phone']);
+  });
+  it('leaves the contact form email unchanged (no phone, city or employee rows)', async () => {
+    await post(VALID);
+    const text = JSON.parse(resendCalls()[0].init.body).text;
+    assert.ok(!/Phone:|City:|Employees:|Υπηρεσία/.test(text));
+    assert.match(text, /^New enquiry from the contact form on techpi\.eu\./);
+  });
+  it('still requires a message on the contact form', async () => {
+    const r = await read(await post({ ...VALID, message: '' }));
+    assert.equal(r.status, 400);
+    assert.deepEqual(r.body.fields, ['message']);
+  });
+});
