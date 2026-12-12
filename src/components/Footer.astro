@@ -6,6 +6,7 @@ import { insightsCopy } from '../content/insights';
 import { insightsLocale, insightsPath, legalPages, navPages, pathFor, type LanguageFallback, type PageKey, type Translations } from '../i18n/routes';
 import LanguageSwitch from './LanguageSwitch.astro';
 import SocialLinks from './SocialLinks.astro';
+import { aiSkillsPath } from '../content/ai-skills';
 
 interface Props {
   locale: Locale;
@@ -25,6 +26,8 @@ const t = getDictionary(locale);
 const items = navPages;
 // Service pages outside the main menu, listed in the footer so every page links to them.
 const servicePages = ['webDesignXanthi', 'accommodation'] as const;
+// The Greek-only AI SKILLS page, listed after the service pages in the Greek footer only.
+const aiSkills = locale === 'el' ? { href: aiSkillsPath, label: 'AI SKILLS: κατάρτιση στο AI' } : undefined;
 const insights = locale === insightsLocale ? { href: insightsPath(), label: insightsCopy.back } : undefined;
 ---
 
@@ -66,6 +69,13 @@ const insights = locale === insightsLocale ? { href: insightsPath(), label: insi
                     </a>
                   </li>
                 ))}
+              {key === 'euProjects' && aiSkills && (
+                <li>
+                  <a href={aiSkills.href} aria-current={currentPath === aiSkills.href ? 'page' : undefined}>
+                    {aiSkills.label}
+                  </a>
+                </li>
+              )}
             </>
           ))
         }
